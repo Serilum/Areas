@@ -1,7 +1,7 @@
 package com.serilum.areas.functions;
 
-import com.natamus.collective.functions.NumberFunctions;
-import com.natamus.collective.functions.SignFunctions;
+import com.serilum.collective.functions.NumberFunctions;
+import com.serilum.collective.functions.SignFunctions;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 
 import java.util.ArrayList;

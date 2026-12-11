@@ -4,7 +4,7 @@ import com.serilum.areas.config.ConfigHandler;
 import com.serilum.areas.objects.AreaObject;
 import com.serilum.areas.data.AreaVariables;
 import com.serilum.areas.util.Util;
-import com.natamus.collective.data.BlockEntityData;
+import com.serilum.collective.data.BlockEntityData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;

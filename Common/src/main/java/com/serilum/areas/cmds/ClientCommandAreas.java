@@ -5,9 +5,9 @@ import com.serilum.areas.data.AreaVariables;
 import com.serilum.areas.functions.ZoneFunctions;
 import com.serilum.areas.objects.AreaObject;
 import com.serilum.areas.util.Util;
-import com.natamus.collective.data.BlockEntityData;
-import com.natamus.collective.functions.HashMapFunctions;
-import com.natamus.collective.functions.MessageFunctions;
+import com.serilum.collective.data.BlockEntityData;
+import com.serilum.collective.functions.HashMapFunctions;
+import com.serilum.collective.functions.MessageFunctions;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
@@ -31,7 +31,7 @@ public class ClientCommandAreas {
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal("areas")
-			.requires((iCommandSender) -> iCommandSender.getEntity() instanceof Player)
+			
 			.executes((command) -> {
 				return areas(mc.player);
 			})

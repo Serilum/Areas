@@ -3,10 +3,10 @@ package com.serilum.areas;
 import com.serilum.areas.config.ConfigHandler;
 import com.serilum.areas.events.GUIEvent;
 import com.serilum.areas.util.Reference;
-import com.natamus.collective.config.GenerateJSONFiles;
-import com.natamus.collective.data.BlockEntityData;
-import com.natamus.collective.globalcallbacks.CollectiveGuiCallback;
-import com.natamus.collective.services.Services;
+import com.serilum.collective.config.GenerateJSONFiles;
+import com.serilum.collective.data.BlockEntityData;
+import com.serilum.collective.globalcallbacks.CollectiveGuiCallback;
+import com.serilum.collective.services.Services;
 import net.minecraft.world.level.block.entity.BlockEntityTypes;
 
 public class ModCommon {

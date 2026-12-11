@@ -1,7 +1,7 @@
 package com.serilum.areas.neoforge.events;
 
 import com.serilum.areas.events.AreaEvent;
-import com.natamus.collective.functions.WorldFunctions;
+import com.serilum.collective.functions.WorldFunctions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;

@@ -1,7 +1,7 @@
 package com.serilum.areas.callbacks;
 
-import com.natamus.collective.implementations.event.Event;
-import com.natamus.collective.implementations.event.EventFactory;
+import com.serilum.collective.implementations.event.Event;
+import com.serilum.collective.implementations.event.EventFactory;
 import com.serilum.areas.objects.AreaObject;
 import net.minecraft.world.entity.player.Player;
 

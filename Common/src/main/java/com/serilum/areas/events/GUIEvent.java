@@ -2,7 +2,7 @@ package com.serilum.areas.events;
 
 import com.mojang.blaze3d.platform.Window;
 import org.joml.Matrix3x2fStack;
-import com.natamus.collective.functions.ColourFunctions;
+import com.serilum.collective.functions.ColourFunctions;
 import com.serilum.areas.config.ConfigHandler;
 import com.serilum.areas.data.ClientConstants;
 import com.serilum.areas.data.GUIVariables;

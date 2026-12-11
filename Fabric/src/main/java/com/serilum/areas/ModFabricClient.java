@@ -6,7 +6,7 @@ import com.serilum.areas.fabric.api.AreaEvents;
 import com.serilum.areas.fabric.cmds.FabricClientCommandAreas;
 import net.fabricmc.api.ClientModInitializer;
 import com.serilum.areas.util.Reference;
-import com.natamus.collective.check.ShouldLoadCheck;
+import com.serilum.collective.check.ShouldLoadCheck;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;

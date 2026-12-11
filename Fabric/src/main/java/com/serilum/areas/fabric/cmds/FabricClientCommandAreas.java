@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Player;
 public class FabricClientCommandAreas {
 	public static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
 		dispatcher.register(ClientCommands.literal("areas")
-			.requires((iCommandSender) -> iCommandSender.getEntity() instanceof Player)
+			
 			.executes((command) -> {
 				FabricClientCommandSource source = command.getSource();
 				Player player = source.getPlayer();

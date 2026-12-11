@@ -1,7 +1,7 @@
 package com.serilum.areas.objects;
 
 import com.serilum.areas.data.AreaVariables;
-import com.natamus.collective.functions.HashMapFunctions;
+import com.serilum.collective.functions.HashMapFunctions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 
