@@ -41,6 +41,9 @@ public class ConfigHandler extends DuskConfig {
 	@Entry public static String zoneLeaveSuffix = ".";
 	@Entry(rgb = true) public static String zone_HUD_RGB = "100,200,50";
 
+	@Entry public static boolean addAreaWaypointsAutomatically = false;
+	@Entry public static boolean skipDuplicateAreaNames = true;
+
 	public static void initConfig() {
 		configMetaData.put("giveUnnamedAreasRandomName", Arrays.asList(
 			"When enabled, gives signs without an area name a randomly chosen one from a preset list."
@@ -125,6 +128,12 @@ public class ConfigHandler extends DuskConfig {
 		));
 		configMetaData.put("zone_HUD_RGB", Arrays.asList(
 			"The colour of the HUD message for zones, as red, green and blue values from 0 to 255."
+		));
+		configMetaData.put("addAreaWaypointsAutomatically", Arrays.asList(
+			"With Xaero's Minimap or JourneyMap installed, offers a map waypoint in chat the first time you enter an area."
+		));
+		configMetaData.put("skipDuplicateAreaNames", Arrays.asList(
+			"Whether areas with the same name share one map waypoint, so a large area with several signs is added once."
 		));
 
 		DuskConfig.init(Reference.NAME, Reference.MOD_ID, ConfigHandler.class);

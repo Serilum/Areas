@@ -1,5 +1,14 @@
 package com.serilum.areas.util;
 
+import com.natamus.collective.compat.MapModClientCompatibility;
+import com.natamus.collective.compat.MapModCompatibility;
+import com.natamus.collective.data.GlobalVariables;
+import com.natamus.collective.functions.ColourFunctions;
+import com.natamus.collective.functions.DataFunctions;
+import com.natamus.collective.functions.HashMapFunctions;
+import com.natamus.collective.functions.MessageFunctions;
+import com.natamus.collective.functions.SignFunctions;
+import com.natamus.collective.functions.TileEntityFunctions;
 import com.serilum.areas.callbacks.AreaCallback;
 import com.serilum.areas.config.ConfigHandler;
 import com.serilum.areas.data.AreaVariables;
@@ -7,18 +16,20 @@ import com.serilum.areas.data.ClientConstants;
 import com.serilum.areas.data.GUIVariables;
 import com.serilum.areas.functions.ZoneFunctions;
 import com.serilum.areas.objects.AreaObject;
-import com.natamus.collective.data.GlobalVariables;
-import com.natamus.collective.functions.HashMapFunctions;
-import com.natamus.collective.functions.SignFunctions;
-import com.natamus.collective.functions.MessageFunctions;
-import com.natamus.collective.functions.TileEntityFunctions;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.HangingSignEditScreen;
 import net.minecraft.client.gui.screens.inventory.SignEditScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
@@ -28,7 +39,13 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.entity.SignText;
+import net.minecraft.world.level.storage.LevelResource;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -205,6 +222,10 @@ public class Util {
 			areaChangeMessage(player, getEnterMessage(areaObject), getMessageRGB(areaObject));
 		}
 
+		if (ConfigHandler.addAreaWaypointsAutomatically) {
+			offerAreaWaypoint(areaObject);
+		}
+
 		AreaCallback.ON_AREA_ENTER.invoker().onAreaEnter(player, areaObject);
 	}
 	public static void exitArea(AreaObject areaObject, Player player) {
@@ -357,5 +378,152 @@ public class Util {
 	
 	private static String getRandomAreaName() {
 		return GlobalVariables.areaNames.get(GlobalVariables.random.nextInt(GlobalVariables.areaNames.size()));
+	}
+
+	public static boolean shouldShowMapLink(AreaObject areaObject, List<String> linkedAreaNames) {
+		if (areaObject.areaName.isEmpty()) {
+			return false;
+		}
+
+		return !ConfigHandler.skipDuplicateAreaNames || !linkedAreaNames.contains(areaObject.areaName);
+	}
+
+	public static MutableComponent getMapLink(AreaObject areaObject) {
+		BlockPos signPos = areaObject.location;
+		String mapCommand = "/areas map " + signPos.getX() + " " + signPos.getY() + " " + signPos.getZ();
+		ClickEvent clickEvent = new ClickEvent.RunCommand(mapCommand);
+		HoverEvent hoverEvent = new HoverEvent.ShowText(Component.translatable("collective.areas.message.maplinkhover", areaObject.areaName));
+
+		return Component.translatable("collective.areas.message.maplink").withStyle(style -> style.withColor(ChatFormatting.AQUA).withClickEvent(clickEvent).withHoverEvent(hoverEvent));
+	}
+
+	public static void addAreaWaypoint(AreaObject areaObject) {
+		MapModClientCompatibility.addWaypoint(areaObject.areaName, areaObject.location, areaObject.level.dimension(), getWaypointColour(areaObject));
+		rememberAreaWaypoint(areaObject);
+	}
+
+	public static void offerAreaWaypoint(AreaObject areaObject) {
+		if (!MapModCompatibility.isMapModLoaded() || hasAreaWaypoint(areaObject)) {
+			return;
+		}
+
+		MapModClientCompatibility.shareWaypoint(areaObject.areaName, areaObject.location, areaObject.level.dimension(), getWaypointColour(areaObject));
+		rememberAreaWaypoint(areaObject);
+	}
+
+	public static boolean hasAreaWaypoint(AreaObject areaObject) {
+		return getAddedWaypoints(getWorldName()).contains(getWaypointKey(areaObject));
+	}
+
+	public static String getWaypointKey(AreaObject areaObject) {
+		String areaKey = areaObject.level.dimension().identifier() + " " + areaObject.areaName;
+		if (ConfigHandler.skipDuplicateAreaNames) {
+			return areaKey;
+		}
+
+		BlockPos signPos = areaObject.location;
+		return areaKey + " " + signPos.getX() + " " + signPos.getY() + " " + signPos.getZ();
+	}
+
+	public static ChatFormatting getWaypointColour(AreaObject areaObject) {
+		int areaColour = ColourFunctions.getRgbColour(getMessageRGB(areaObject));
+		if (areaColour < 0) {
+			areaColour = ColourFunctions.getRgbColour(ConfigHandler.HUD_RGB);
+		}
+
+		ChatFormatting closestFormatting = ChatFormatting.WHITE;
+		int closestDistance = Integer.MAX_VALUE;
+
+		for (ChatFormatting formatting : ChatFormatting.values()) {
+			TextColor formattingColour = TextColor.fromLegacyFormat(formatting);
+			if (formattingColour == null) {
+				continue;
+			}
+
+			int distance = getColourDistance(areaColour, formattingColour.getValue());
+			if (distance < closestDistance) {
+				closestFormatting = formatting;
+				closestDistance = distance;
+			}
+		}
+
+		return closestFormatting;
+	}
+
+	public static int getColourDistance(int colour, int otherColour) {
+		int redDistance = ((colour >> 16) & 0xFF) - ((otherColour >> 16) & 0xFF);
+		int greenDistance = ((colour >> 8) & 0xFF) - ((otherColour >> 8) & 0xFF);
+		int blueDistance = (colour & 0xFF) - (otherColour & 0xFF);
+		return redDistance*redDistance + greenDistance*greenDistance + blueDistance*blueDistance;
+	}
+
+	private static void rememberAreaWaypoint(AreaObject areaObject) {
+		String worldName = getWorldName();
+		List<String> addedWaypoints = getAddedWaypoints(worldName);
+		String waypointKey = getWaypointKey(areaObject);
+		if (addedWaypoints.contains(waypointKey)) {
+			return;
+		}
+
+		addedWaypoints.add(waypointKey);
+		writeAddedWaypoints(worldName, addedWaypoints);
+	}
+
+	private static List<String> getAddedWaypoints(String worldName) {
+		if (!AreaVariables.addedWaypointsPerWorld.containsKey(worldName)) {
+			AreaVariables.addedWaypointsPerWorld.put(worldName, readAddedWaypoints(worldName));
+		}
+
+		return AreaVariables.addedWaypointsPerWorld.get(worldName);
+	}
+
+	private static String getWorldName() {
+		Minecraft mc = ClientConstants.mc;
+		String worldName = "unknown";
+
+		IntegratedServer singleplayerServer = mc.getSingleplayerServer();
+		ServerData multiplayerServer = mc.getCurrentServer();
+		if (singleplayerServer != null) {
+			worldName = "singleplayer_" + singleplayerServer.getWorldPath(LevelResource.ROOT).normalize().getFileName();
+		}
+		else if (multiplayerServer != null) {
+			worldName = "server_" + multiplayerServer.ip;
+		}
+
+		return worldName.replaceAll("[^a-zA-Z0-9._-]", "_");
+	}
+
+	private static File getAddedWaypointsFile(String worldName) {
+		String directory = DataFunctions.getGameDirectory() + File.separator + "data" + File.separator + Reference.MOD_ID + File.separator + "waypoints";
+		boolean ignored = new File(directory).mkdirs();
+		return new File(directory + File.separator + worldName + ".txt");
+	}
+
+	private static List<String> readAddedWaypoints(String worldName) {
+		File waypointsFile = getAddedWaypointsFile(worldName);
+		if (!waypointsFile.isFile()) {
+			return new ArrayList<>();
+		}
+
+		try {
+			return new ArrayList<>(Files.readAllLines(waypointsFile.toPath(), StandardCharsets.UTF_8));
+		}
+		catch (IOException ignored) {
+			return new ArrayList<>();
+		}
+	}
+
+	private static void writeAddedWaypoints(String worldName, List<String> addedWaypoints) {
+		File waypointsFile = getAddedWaypointsFile(worldName);
+
+		try {
+			PrintWriter writer = new PrintWriter(waypointsFile, StandardCharsets.UTF_8);
+
+			for (String waypointKey : addedWaypoints) {
+				writer.println(waypointKey);
+			}
+			writer.close();
+		}
+		catch (IOException ignored) { }
 	}
 }
