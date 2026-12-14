@@ -4,13 +4,11 @@
   "package": "com.serilum.areas.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
-
   ],
   "client": [
-  
+    "ScreenMixin"
   ],
   "server": [
-
   ],
   "injectors": {
     "defaultRequire": 1
