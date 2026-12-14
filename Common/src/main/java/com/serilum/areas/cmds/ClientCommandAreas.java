@@ -1,12 +1,11 @@
 package com.serilum.areas.cmds;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.serilum.areas.data.AreaVariables;
-import com.serilum.areas.functions.ZoneFunctions;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.serilum.areas.objects.AreaObject;
 import com.serilum.areas.util.Util;
+import com.serilum.collective.compat.MapModCompatibility;
 import com.serilum.collective.data.BlockEntityData;
-import com.serilum.collective.functions.HashMapFunctions;
 import com.serilum.collective.functions.MessageFunctions;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -14,16 +13,16 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTypes;
-import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 
 public class ClientCommandAreas {
@@ -31,10 +30,18 @@ public class ClientCommandAreas {
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal("areas")
-			
+
 			.executes((command) -> {
 				return areas(mc.player);
 			})
+			.then(Commands.literal("map")
+			.then(Commands.argument("x", IntegerArgumentType.integer())
+			.then(Commands.argument("y", IntegerArgumentType.integer())
+			.then(Commands.argument("z", IntegerArgumentType.integer())
+			.executes((command) -> {
+				BlockPos signPos = new BlockPos(IntegerArgumentType.getInteger(command, "x"), IntegerArgumentType.getInteger(command, "y"), IntegerArgumentType.getInteger(command, "z"));
+				return addMapWaypoint(mc.player, signPos);
+			})))))
 		);
 	}
 
@@ -45,10 +52,12 @@ public class ClientCommandAreas {
 
 		Level level = player.level();
 
-		Vec3 pvec = player.position();
-		boolean sentfirst = false;
+		Vec3 playerVec = player.position();
+		boolean sentFirst = false;
+		boolean showMapLinks = MapModCompatibility.isMapModLoaded();
+		List<String> linkedAreaNames = new ArrayList<>();
 
-		BlockPos ppos = player.blockPosition();
+		BlockPos playerPos = player.blockPosition();
 
 		List<BlockEntity> blockEntitiesAround = new ArrayList<BlockEntity>();
 		blockEntitiesAround.addAll(BlockEntityData.getCachedBlockEntities(BlockEntityTypes.SIGN, level));
@@ -56,34 +65,56 @@ public class ClientCommandAreas {
 
 		for (BlockEntity nearbyBlockEntity : blockEntitiesAround) {
 			BlockPos signPos = nearbyBlockEntity.getBlockPos();
-			if (signPos.closerThan(ppos, 200)) {
-				BlockEntity liveSign = level.getBlockEntity(signPos);
-				if (liveSign instanceof SignBlockEntity && ZoneFunctions.hasZonePrefix((SignBlockEntity)liveSign)) {
-					if (!sentfirst) {
-						MessageFunctions.sendClientTranslatableMessage(player, "collective.areas.message.areasignpositions", ChatFormatting.DARK_GREEN);
-						sentfirst = true;
-					}
-
-					String areaName = "";
-					if (HashMapFunctions.computeIfAbsent(AreaVariables.areaObjects, level, k -> new HashMap<BlockPos, AreaObject>()).containsKey(signPos)) {
-						AreaObject ao = AreaVariables.areaObjects.get(level).get(signPos);
-						areaName = ao.areaName + " ";
-					}
-					else {
-						Util.getAreaSign(level, signPos);
-					}
-
-					double distance = Math.round(Math.sqrt(signPos.distSqr(new Vec3i(Mth.floor(pvec.x), Mth.floor(pvec.y), Mth.floor(pvec.z)))) * 100.0) / 100.0;
-
-					MessageFunctions.sendClientTranslatableMessage(player, " ", "collective.areas.message.signlocation", ChatFormatting.YELLOW, areaName, signPos.getX(), signPos.getY(), signPos.getZ(), distance);
-				}
+			if (!signPos.closerThan(playerPos, 200)) {
+				continue;
 			}
+
+			AreaObject areaObject = Util.getAreaSign(level, signPos);
+			if (areaObject == null) {
+				continue;
+			}
+
+			if (!sentFirst) {
+				MessageFunctions.sendClientTranslatableMessage(player, "collective.areas.message.areasignpositions", ChatFormatting.DARK_GREEN);
+				sentFirst = true;
+			}
+
+			String areaName = "";
+			if (!areaObject.areaName.isEmpty()) {
+				areaName = areaObject.areaName + " ";
+			}
+
+			double distance = Math.round(Math.sqrt(signPos.distSqr(new Vec3i(Mth.floor(playerVec.x), Mth.floor(playerVec.y), Mth.floor(playerVec.z)))) * 100.0) / 100.0;
+
+			MutableComponent signLocation = MessageFunctions.getTranslatableMessageComponent(player, "collective.areas.message.signlocation", areaName, signPos.getX(), signPos.getY(), signPos.getZ(), distance);
+			MutableComponent signLine = Component.literal(" ").append(signLocation).withStyle(ChatFormatting.YELLOW);
+			if (showMapLinks && Util.shouldShowMapLink(areaObject, linkedAreaNames)) {
+				signLine.append(" ").append(Util.getMapLink(areaObject));
+				linkedAreaNames.add(areaObject.areaName);
+			}
+
+			MessageFunctions.sendClientMessage(player, signLine);
 		}
 
-		if (!sentfirst) {
+		if (!sentFirst) {
 			MessageFunctions.sendClientTranslatableMessage(player, "collective.areas.message.areasignsaround", ChatFormatting.DARK_GREEN);
 		}
 
+		return 1;
+	}
+
+	public static int addMapWaypoint(Player player, BlockPos signPos) {
+		if (player == null || !MapModCompatibility.isMapModLoaded()) {
+			return 0;
+		}
+
+		AreaObject areaObject = Util.getAreaSign(player.level(), signPos);
+		if (areaObject == null || areaObject.areaName.isEmpty()) {
+			MessageFunctions.sendClientTranslatableMessage(player, "collective.areas.message.mapnosign", ChatFormatting.RED);
+			return 0;
+		}
+
+		Util.addAreaWaypoint(areaObject);
 		return 1;
 	}
 }
