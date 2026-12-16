@@ -22,6 +22,8 @@ public class ConfigHandler extends DuskConfig {
 	@Entry public static boolean showLeaveMessage = true;
 	@Entry public static String leavePrefix = "Leaving ";
 	@Entry public static String leaveSuffix = ".";
+	@Entry public static boolean overrideLeaveMessage = false;
+	@Entry public static String customLeaveMessage = "Wilderness";
 
 	@Entry public static boolean showHUDTextShadow = true;
 	@Entry(min = 100, max = 360000) public static int HUDMessageFadeDelayMs = 4000;
@@ -80,6 +82,12 @@ public class ConfigHandler extends DuskConfig {
 		));
 		configMetaData.put("leaveSuffix", Arrays.asList(
 			"The suffix of the message whenever a player leaves an area."
+		));
+		configMetaData.put("overrideLeaveMessage", Arrays.asList(
+			"When enabled, leaving any area shows the custom leave message below instead."
+		));
+		configMetaData.put("customLeaveMessage", Arrays.asList(
+			"The message shown when leaving an area while overrideLeaveMessage is enabled."
 		));
 		configMetaData.put("showHUDTextShadow", Arrays.asList(
 			"Whether the text shown should be drawn with a shadow."
