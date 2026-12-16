@@ -3,6 +3,7 @@ package com.serilum.areas.util;
 import com.natamus.collective.compat.MapModClientCompatibility;
 import com.natamus.collective.compat.MapModCompatibility;
 import com.natamus.collective.data.GlobalVariables;
+import com.natamus.collective.functions.BlockPosFunctions;
 import com.natamus.collective.functions.ColourFunctions;
 import com.natamus.collective.functions.DataFunctions;
 import com.natamus.collective.functions.HashMapFunctions;
@@ -24,7 +25,6 @@ import net.minecraft.client.gui.screens.inventory.SignEditScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -259,9 +259,7 @@ public class Util {
 
 		if (shouldMessagePlayer(areaObject, false)) {
 			String message = "The area " + areaObject.areaName + " no longer exists.";
-
-			BlockPos pPos = player.blockPosition();
-			if (areaObject.location.distSqr(new Vec3i(pPos.getX(), pPos.getY(), pPos.getZ())) > (areaObject.radius*2)) {
+			if (!isWithinRadius(player, areaObject.location, areaObject.radius)) {
 				message = getLeaveMessage(areaObject);
 			}
 
@@ -276,13 +274,14 @@ public class Util {
 		return screen instanceof SignEditScreen || screen instanceof HangingSignEditScreen;
 	}
 
-	public static boolean isWithinRadius(BlockPos fromPos, BlockPos toPos, int radius) {
+	public static boolean isWithinRadius(Player player, BlockPos signPos, int radius) {
 		if (!ConfigHandler.areaRadiusIgnoresHeight) {
-			return fromPos.closerThan(toPos, radius);
+			return BlockPosFunctions.withinDistance(player, signPos, radius);
 		}
 
-		double xDistance = fromPos.getX() - toPos.getX();
-		double zDistance = fromPos.getZ() - toPos.getZ();
+		BlockPos playerPos = player.blockPosition();
+		double xDistance = playerPos.getX() - signPos.getX();
+		double zDistance = playerPos.getZ() - signPos.getZ();
 		return xDistance*xDistance + zDistance*zDistance < (double)radius*radius;
 	}
 
@@ -341,6 +340,10 @@ public class Util {
 	}
 
 	public static String getLeaveMessage(AreaObject areaObject) {
+		if (ConfigHandler.overrideLeaveMessage) {
+			return ConfigHandler.customLeaveMessage;
+		}
+
 		if (ConfigHandler.useSeparateRegionAndZoneSettings) {
 			if (areaObject.areaType.equals("Region")) {
 				return ConfigHandler.regionLeavePrefix + areaObject.areaName + ConfigHandler.regionLeaveSuffix;
