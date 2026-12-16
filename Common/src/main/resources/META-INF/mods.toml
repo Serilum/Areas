@@ -6,7 +6,7 @@ logoFile="icon.png"
 
 [[mods]]
 modId="areas"
-version="8.0"
+version="8.1"
 displayName="Areas"
 displayURL="https://serilum.com/mod/areas"
 authors="Serilum"
@@ -23,7 +23,7 @@ If you would like to contribute too, check out https://serilum.com/donate Apprec
     modId="collective"
     type="required"
     mandatory=true
-    versionRange="[8.98,)"
+    versionRange="[9.1,)"
     ordering="NONE"
     side="BOTH"
 

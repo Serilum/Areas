@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.natamus.collective.compat.MapModCompatibility;
 import com.natamus.collective.data.BlockEntityData;
+import com.natamus.collective.functions.BlockPosFunctions;
 import com.natamus.collective.functions.MessageFunctions;
 import com.serilum.areas.objects.AreaObject;
 import com.serilum.areas.util.Util;
@@ -12,15 +13,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,12 +50,9 @@ public class ClientCommandAreas {
 
 		Level level = player.level();
 
-		Vec3 playerVec = player.position();
 		boolean sentFirst = false;
 		boolean showMapLinks = MapModCompatibility.isMapModLoaded();
 		List<String> linkedAreaNames = new ArrayList<>();
-
-		BlockPos playerPos = player.blockPosition();
 
 		List<BlockEntity> blockEntitiesAround = new ArrayList<BlockEntity>();
 		blockEntitiesAround.addAll(BlockEntityData.getCachedBlockEntities(BlockEntityType.SIGN, level));
@@ -65,7 +60,7 @@ public class ClientCommandAreas {
 
 		for (BlockEntity nearbyBlockEntity : blockEntitiesAround) {
 			BlockPos signPos = nearbyBlockEntity.getBlockPos();
-			if (!signPos.closerThan(playerPos, 200)) {
+			if (!BlockPosFunctions.withinDistance(player, signPos, 200)) {
 				continue;
 			}
 
@@ -84,7 +79,7 @@ public class ClientCommandAreas {
 				areaName = areaObject.areaName + " ";
 			}
 
-			double distance = Math.round(Math.sqrt(signPos.distSqr(new Vec3i(Mth.floor(playerVec.x), Mth.floor(playerVec.y), Mth.floor(playerVec.z)))) * 100.0) / 100.0;
+			double distance = Math.round(BlockPosFunctions.getDistance(player, signPos) * 100.0) / 100.0;
 
 			MutableComponent signLocation = MessageFunctions.getTranslatableMessageComponent(player, "collective.areas.message.signlocation", areaName, signPos.getX(), signPos.getY(), signPos.getZ(), distance);
 			MutableComponent signLine = Component.literal(" ").append(signLocation).withStyle(ChatFormatting.YELLOW);

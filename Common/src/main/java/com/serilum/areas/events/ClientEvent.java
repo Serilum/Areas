@@ -39,8 +39,6 @@ public class ClientEvent {
 			}
 		}
 
-		BlockPos ppos = player.blockPosition();
-
 		int radius = ConfigHandler.radiusAroundPlayerToCheckForSigns;
 
 		List<BlockEntity> nearbySigns = new ArrayList<BlockEntity>();
@@ -50,7 +48,7 @@ public class ClientEvent {
 		List<AreaObject> allAreaObjects = new ArrayList<AreaObject>();
 		for (BlockEntity nearbyBlockEntity : nearbySigns) {
 			BlockPos nspos = nearbyBlockEntity.getBlockPos();
-			if (!Util.isWithinRadius(nspos, ppos, radius)) {
+			if (!Util.isWithinRadius(player, nspos, radius)) {
 				continue;
 			}
 
@@ -67,8 +65,7 @@ public class ClientEvent {
 				continue;
 			}
 
-			BlockPos nspos = areaObject.location;
-			if (Util.isWithinRadius(ppos, nspos, areaObject.radius)) {
+			if (Util.isWithinRadius(player, areaObject.location, areaObject.radius)) {
 				if (AreaVariables.enteredAreas.contains(areaObject)) {
 					continue;
 				}
